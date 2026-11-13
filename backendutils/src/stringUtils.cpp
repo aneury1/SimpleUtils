@@ -5,6 +5,68 @@
 #include <iterator>
 #include <stdexcept>
 namespace simpleutils {
+
+bool utf8(const std::string& text) {
+  if (text.size() > 65535)
+    return false;
+  for (std::size_t i = 0; i < text.size();) {
+    auto c = static_cast<unsigned char>(text[i++]);
+    std::uint32_t value = c;
+    unsigned extra = 0;
+    std::uint32_t minimum = 0;
+    if (c < 128) {
+      if (!c)
+        return false;
+      continue;
+    }
+    if ((c & 0xe0) == 0xc0) {
+      value = c & 31;
+      extra = 1;
+      minimum = 0x80;
+    } else if ((c & 0xf0) == 0xe0) {
+      value = c & 15;
+      extra = 2;
+      minimum = 0x800;
+    } else if ((c & 0xf8) == 0xf0) {
+      value = c & 7;
+      extra = 3;
+      minimum = 0x10000;
+    } else
+      return false;
+    if (i + extra > text.size())
+      return false;
+    while (extra--) {
+      auto next = static_cast<unsigned char>(text[i++]);
+      if ((next & 0xc0) != 0x80)
+        return false;
+      value = (value << 6) | (next & 63);
+    }
+    if (value < minimum || value > 0x10ffff ||
+        (value >= 0xd800 && value <= 0xdfff) ||
+        (value >= 0xfdd0 && value <= 0xfdef) || (value & 0xffff) == 0xfffe ||
+        (value & 0xffff) == 0xffff)
+      return false;
+  }
+  return true;
+}
+void u16(bytes& data, unsigned n) {
+  data += char(n >> 8);
+  data += char(n);
+}
+void field(bytes& data, const std::string& value) {
+  u16(data, static_cast<unsigned>(value.size()));
+  data += value;
+}
+bytes frame(unsigned header, const bytes& body) {
+  bytes result(1, char(header));
+  auto length = body.size();
+  do {
+    auto digit = length % 128;
+    length /= 128;
+    result += char(digit | (length ? 128 : 0));
+  } while (length);
+  return result + body;
+}
 std::string toString(const std::vector<uint8_t>& b) { return {b.begin(), b.end()}; }
 std::vector<uint8_t> toBytes(std::string_view s) { return {s.begin(), s.end()}; }
 std::vector<uint8_t> ReadBinaryFile(const std::string& p) {

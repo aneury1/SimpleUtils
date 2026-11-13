@@ -9,6 +9,9 @@ inline constexpr const char* FileSeparator = "\\";
 #else
 inline constexpr const char* FileSeparator = "/";
 #endif
+using bytes = std::string;
+bool utf8(const std::string& text);
+void u16(bytes& data, unsigned n);
 std::string toString(const std::vector<uint8_t>& bytes);
 std::vector<uint8_t> toBytes(std::string_view text);
 std::string ReadFile(const std::string& path);
