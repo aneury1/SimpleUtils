@@ -1,5 +1,4 @@
 #include <simpleutils/simpleutils.h>
-#include <stringUtils.h>
 int other();
 int main() {
   auto key = simpleutils::generateEncryptionKey();

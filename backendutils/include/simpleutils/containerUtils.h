@@ -78,7 +78,7 @@ auto values(const M& m) {
   return r;
 }
 template <class M>
-auto getOr(const M& m, const typename M::key_type& k, typename M::mapped_type fallback) {
+auto getOr(const M& m, const typename M::key_type& k, typename M::mapped_type fallback = {}) {
   auto i = m.find(k);
   return i == m.end() ? std::move(fallback) : i->second;
 }

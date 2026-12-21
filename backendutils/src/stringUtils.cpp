@@ -4,19 +4,19 @@
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+
+#include "simpleutils/fileUtils.h"
 namespace simpleutils {
 
 bool utf8(const std::string& text) {
-  if (text.size() > 65535)
-    return false;
+  if (text.size() > 65535) return false;
   for (std::size_t i = 0; i < text.size();) {
     auto c = static_cast<unsigned char>(text[i++]);
     std::uint32_t value = c;
     unsigned extra = 0;
     std::uint32_t minimum = 0;
     if (c < 128) {
-      if (!c)
-        return false;
+      if (!c) return false;
       continue;
     }
     if ((c & 0xe0) == 0xc0) {
@@ -33,16 +33,13 @@ bool utf8(const std::string& text) {
       minimum = 0x10000;
     } else
       return false;
-    if (i + extra > text.size())
-      return false;
+    if (i + extra > text.size()) return false;
     while (extra--) {
       auto next = static_cast<unsigned char>(text[i++]);
-      if ((next & 0xc0) != 0x80)
-        return false;
+      if ((next & 0xc0) != 0x80) return false;
       value = (value << 6) | (next & 63);
     }
-    if (value < minimum || value > 0x10ffff ||
-        (value >= 0xd800 && value <= 0xdfff) ||
+    if (value < minimum || value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff) ||
         (value >= 0xfdd0 && value <= 0xfdef) || (value & 0xffff) == 0xfffe ||
         (value & 0xffff) == 0xffff)
       return false;
@@ -52,6 +49,9 @@ bool utf8(const std::string& text) {
 void u16(bytes& data, unsigned n) {
   data += char(n >> 8);
   data += char(n);
+}
+std::size_t codePoints(std::string_view s) {
+  return std::count_if(s.begin(), s.end(), [](unsigned char c) { return (c & 0xc0) != 0x80; });
 }
 void field(bytes& data, const std::string& value) {
   u16(data, static_cast<unsigned>(value.size()));
@@ -77,12 +77,7 @@ std::vector<uint8_t> ReadBinaryFile(const std::string& p) {
   return b;
 }
 std::string ReadFile(const std::string& p) { return toString(ReadBinaryFile(p)); }
-void WriteFile(const std::string& p, std::string_view s) {
-  std::ofstream f(p, std::ios::binary | std::ios::trunc);
-  if (!f) throw std::runtime_error("Cannot open file: " + p);
-  f.write(s.data(), static_cast<std::streamsize>(s.size()));
-  if (!f) throw std::runtime_error("Cannot write file: " + p);
-}
+void WriteFile(const std::string& p, std::string_view s) { writeFile(std::filesystem::path(p), s); }
 std::string ExtractPathOnly(const std::string& p) {
   auto n = p.find_last_of("/\\");
   return n == p.npos ? "" : p.substr(0, n == 0 ? 1 : n);
@@ -91,20 +86,16 @@ std::string ExtractFileOnly(const std::string& p) {
   auto n = p.find_last_of("/\\");
   return n == p.npos ? p : p.substr(n + 1);
 }
-static bool space(char c) {
-  return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\v' || c == '\f';
+std::string trim(std::string_view s) { return trim(s, " \r\n\t\v\f"); }
+bool isAsciiDigits(std::string_view text) noexcept {
+  return !text.empty() && text.find_first_not_of("0123456789") == text.npos;
 }
-std::string trim(std::string_view s) {
-  while (!s.empty() && space(s.front())) s.remove_prefix(1);
-  while (!s.empty() && space(s.back())) s.remove_suffix(1);
-  return std::string(s);
+std::string trim(std::string_view s, std::string_view blanks) {
+  auto start = s.find_first_not_of(blanks);
+  if (start == s.npos) return {};
+  return std::string(s.substr(start, s.find_last_not_of(blanks) - start + 1));
 }
-std::string toLower(std::string_view s) {
-  std::string r(s);
-  for (char& c : r)
-    if (c >= 'A' && c <= 'Z') c += 32;
-  return r;
-}
+std::string toLower(std::string_view s) { return asciiLower(std::string(s)); }
 std::string toUpper(std::string_view s) {
   std::string r(s);
   for (char& c : r)
@@ -127,6 +118,13 @@ std::string replaceAll(std::string_view s, std::string_view from, std::string_vi
   r.append(s.substr(pos));
   return r;
 }
+
+std::string asciiLower(std::string s) {
+  for (auto& c : s)
+    if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+  return s;
+}
+
 std::vector<std::string> split(std::string_view s, std::string_view d, bool keep) {
   if (d.empty()) throw std::invalid_argument("Empty delimiter");
   std::vector<std::string> r;

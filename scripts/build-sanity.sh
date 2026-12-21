@@ -1,0 +1,1 @@
+cmake -B build -DCMAKE_CXX_FLAGS="-g -O1 -fsanitize=address,undefined" ..

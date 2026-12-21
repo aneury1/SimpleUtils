@@ -1,9 +1,13 @@
-
-cmake_minimum_required(VERSION 4.4)
-
-project(SimpleUtilsProject VERSION 1.0.0 LANGUAGES CXX)
-
+cmake_minimum_required(VERSION 3.28)
+project(SimpleUtilsProject VERSION 0.1.0 LANGUAGES CXX)
 include(CTest)
-
-add_subdirectory(uiutils)
-add_subdirectory(backendutils)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+if(NOT TARGET simpleutils)
+    add_subdirectory(backendutils)
+endif()
+if(NOT TARGET uiutils)
+    add_subdirectory(uiutils2)
+endif()

@@ -1,28 +1,18 @@
+#include "simpleutils/NumberUtils.h"
 
-#include "NumberUtils.h"
+#include <charconv>
+#include <stdexcept>
 
-namespace {
-
-size_t number(const std::string& value, int base) {
-  size_t used = 0;
-  unsigned long long n;
-  try {
-    n = std::stoull(value, &used, base);
-  } catch (...) {
-    throw std::runtime_error("Invalid HTTP length");
-  }
-  if (value.find_first_not_of(base == 16 ? "0123456789abcdefABCDEF"
-                                         : "0123456789") != std::string::npos ||
-      used != value.size() || value.empty() || value.front() == '-' ||
-      value.front() == '+')
-    throw std::runtime_error("Invalid HTTP length");
-  return static_cast<size_t>(n);
+namespace simpleutils {
+std::size_t parseUnsigned(std::string_view s, int base) {
+  if (s.empty() || base < 2 || base > 36) throw std::invalid_argument("Invalid unsigned number");
+  size_t n = 0;
+  auto r = std::from_chars(s.data(), s.data() + s.size(), n, base);
+  if (r.ec != std::errc{} || r.ptr != s.data() + s.size())
+    throw std::invalid_argument("Invalid unsigned number");
+  return n;
 }
 
-bool inRange(const int currentValue,const int limBellow,const int limHigh){
-    if(limBellow<limHigh)
-        return ( (currentValue >= limBellow) && (currentValue >= limHigh));
-    return false;
-}
-
-}
+std::size_t number(const std::string& value, int base) { return parseUnsigned(value, base); }
+bool inRange(int value, int low, int high) { return low <= value && value <= high; }
+}  // namespace simpleutils
