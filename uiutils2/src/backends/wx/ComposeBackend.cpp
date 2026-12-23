@@ -16,6 +16,11 @@
 #include <wx/config.h>
 #include <wx/dcbuffer.h>
 #include <wx/dirdlg.h>
+#include <wx/dnd.h>
+#if UIUTILS_HAS_MEDIA
+#include <wx/mediactrl.h>
+#include <wx/uri.h>
+#endif
 #include <wx/filename.h>
 #include <wx/fontenum.h>
 #include <wx/graphics.h>
@@ -2966,7 +2971,9 @@ class Reconciler final {
         menu->AppendSubMenu(submenu, toWx(item.label));
         continue;
       }
-      wxMenuItem* wxItem = menu->Append(wxID_ANY, toWx(item.label));
+      wxMenuItem* wxItem =
+          item.checked ? menu->AppendCheckItem(wxID_ANY, toWx(item.label))
+                       : menu->Append(wxID_ANY, toWx(item.label));
       const int id = wxItem->GetId();
       if (wxItem) {
         if (!item.enabled)
@@ -3017,9 +3024,43 @@ class Reconciler final {
 
 long frameStyle(const WindowOptions& options) {
   long style = wxDEFAULT_FRAME_STYLE;
-  if (!options.resizable)
-    style &= ~(wxRESIZE_BORDER | wxMAXIMIZE_BOX);
+  if (!options.resizable) {
+    style &= ~wxMAXIMIZE_BOX;
+    if (!options.sizeIsClient)
+      style &= ~wxRESIZE_BORDER;
+  }
   return style;
+}
+
+class ComposeDropTarget final : public wxFileDropTarget {
+ public:
+  using Handler = std::function<void(const std::vector<std::string>&)>;
+  explicit ComposeDropTarget(Handler handler) : handler_(std::move(handler)) {}
+  bool OnDropFiles(wxCoord, wxCoord, const wxArrayString& files) override {
+    std::vector<std::string> paths;
+    for (const auto& file : files)
+      paths.push_back(fromWx(file));
+    handler_(paths);
+    return true;
+  }
+
+ private:
+  Handler handler_;
+};
+
+// Fixed-size client-area windows keep their resize border and pin min/max
+// instead: GTK collapses truly non-resizable windows to their size request.
+bool g_pinWindowSize = false;
+
+void applyClientSize(wxWindow* window, int width, int height) {
+  window->SetMinSize(wxDefaultSize);
+  window->SetMaxSize(wxDefaultSize);
+  window->SetClientSize(width, height);
+  if (g_pinWindowSize) {
+    const wxSize size = window->GetSize();
+    window->SetMinSize(size);
+    window->SetMaxSize(size);
+  }
 }
 
 class ComposeFrame final : public wxFrame {
@@ -3051,6 +3092,11 @@ class ComposeFrame final : public wxFrame {
     Bind(wxEVT_CLOSE_WINDOW, &ComposeFrame::OnClose, this);
     composition_.render();
     reconciler_.sync(composition_.tree());
+    g_pinWindowSize = options_.sizeIsClient && !options_.resizable;
+    if (options_.sizeIsClient)
+      applyClientSize(this, options_.width, options_.height);
+    if (options_.onFilesDropped)
+      SetDropTarget(new ComposeDropTarget(options_.onFilesDropped));
     if (options_.center)
       Centre();
   }
@@ -3419,6 +3465,136 @@ std::optional<std::string> showFileDialog(const std::string& title,
     return std::nullopt;
   return fromWx(dialog.GetPath());
 }
+
+std::vector<std::string> showOpenFilesDialog(const std::string& title,
+                                             const std::string& wildcard) {
+  wxFileDialog dialog(
+      modalParent(), toWx(title), wxEmptyString, wxEmptyString,
+      toWx(wildcard.empty() ? "*.*|*.*" : wildcard),
+      wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
+  std::vector<std::string> result;
+  if (dialog.ShowModal() != wxID_OK)
+    return result;
+  wxArrayString paths;
+  dialog.GetPaths(paths);
+  for (const auto& path : paths)
+    result.push_back(fromWx(path));
+  return result;
+}
+
+void setContentSize(int width, int height) {
+  if (wxTheApp && wxTheApp->GetTopWindow())
+    applyClientSize(wxTheApp->GetTopWindow(), width, height);
+}
+
+struct Timer::Impl {
+  wxTimer timer;
+  std::function<void()> tick;
+};
+Timer::Timer() : impl_(new Impl()) {
+  Impl* impl = impl_;
+  impl->timer.Bind(wxEVT_TIMER, [impl](wxTimerEvent&) {
+    if (impl->tick)
+      impl->tick();
+  });
+}
+Timer::~Timer() {
+  impl_->timer.Stop();
+  delete impl_;
+}
+void Timer::start(int milliseconds, std::function<void()> tick) {
+  impl_->tick = std::move(tick);
+  impl_->timer.Start(milliseconds);
+}
+void Timer::stop() {
+  impl_->timer.Stop();
+}
+
+#if UIUTILS_HAS_MEDIA
+struct MediaPlayer::Impl {
+  wxWeakRef<wxMediaCtrl> control;
+  double volume = -1;
+  bool wantPlay = false;
+
+  wxMediaCtrl* get() {
+    if (!control && wxTheApp && wxTheApp->GetTopWindow()) {
+      auto* media = new wxMediaCtrl();
+      if (!media->Create(wxTheApp->GetTopWindow(), wxID_ANY, wxEmptyString,
+                         wxDefaultPosition, wxSize(0, 0))) {
+        delete media;
+        return nullptr;
+      }
+      media->Hide();
+      media->Bind(wxEVT_MEDIA_LOADED, [this](wxMediaEvent&) {
+        if (volume >= 0)
+          control->SetVolume(volume);
+        if (wantPlay)
+          control->Play();
+      });
+      control = media;
+    }
+    return control.get();
+  }
+};
+MediaPlayer::MediaPlayer() : impl_(new Impl()) {}
+MediaPlayer::~MediaPlayer() {
+  if (impl_->control)
+    delete impl_->control.get();
+  delete impl_;
+}
+bool MediaPlayer::play(const std::string& source) {
+  auto* media = impl_->get();
+  if (!media)
+    return false;
+  impl_->wantPlay = true;
+  const wxString value = toWx(source);
+  const bool remote =
+      value.StartsWith("http://") || value.StartsWith("https://");
+  return remote ? media->Load(wxURI(value)) : media->Load(value);
+}
+void MediaPlayer::pause() {
+  impl_->wantPlay = false;
+  if (impl_->control)
+    impl_->control->Pause();
+}
+void MediaPlayer::resume() {
+  impl_->wantPlay = true;
+  if (impl_->control)
+    impl_->control->Play();
+}
+void MediaPlayer::stop() {
+  impl_->wantPlay = false;
+  if (impl_->control)
+    impl_->control->Stop();
+}
+void MediaPlayer::setVolume(double volume) {
+  impl_->volume = volume;
+  if (impl_->control)
+    impl_->control->SetVolume(volume);
+}
+long long MediaPlayer::length() const {
+  return impl_->control ? static_cast<long long>(impl_->control->Length()) : 0;
+}
+void MediaPlayer::seek(long long milliseconds) {
+  if (impl_->control)
+    impl_->control->Seek(milliseconds);
+}
+#else
+struct MediaPlayer::Impl {};
+MediaPlayer::MediaPlayer() = default;
+MediaPlayer::~MediaPlayer() = default;
+bool MediaPlayer::play(const std::string&) {
+  return false;
+}
+void MediaPlayer::pause() {}
+void MediaPlayer::resume() {}
+void MediaPlayer::stop() {}
+void MediaPlayer::setVolume(double) {}
+long long MediaPlayer::length() const {
+  return 0;
+}
+void MediaPlayer::seek(long long) {}
+#endif
 
 std::optional<std::string> showFolderDialog(const std::string& title) {
   wxDirDialog dialog(modalParent(), toWx(title), wxEmptyString,

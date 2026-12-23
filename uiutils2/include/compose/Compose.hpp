@@ -535,6 +535,10 @@ struct WindowOptions {
   Theme theme = Theme::bootstrap();
   std::function<void()> onClose;
   std::function<bool()> onStart;
+  /// When true, width and height describe the client area.
+  bool sizeIsClient = false;
+  /// Files dropped on the window (UTF-8 paths).
+  std::function<void(const std::vector<std::string>&)> onFilesDropped;
 };
 
 /// Run the native application loop with the given composable window root.

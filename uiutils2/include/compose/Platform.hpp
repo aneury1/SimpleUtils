@@ -59,6 +59,49 @@ ST_COMPOSE_API std::optional<std::string> showFileDialog(
 ST_COMPOSE_API std::optional<std::string> showFolderDialog(
     const std::string& title);
 
+/// Resize the client area of the main window.
+ST_COMPOSE_API void setContentSize(int width, int height);
+/// Multi-selection open dialog; empty when cancelled.
+ST_COMPOSE_API std::vector<std::string> showOpenFilesDialog(
+    const std::string& title, const std::string& wildcard);
+
+/// Repeating timer running on the GUI thread. Destroy before the app exits.
+class ST_COMPOSE_API Timer {
+ public:
+  Timer();
+  ~Timer();
+  Timer(const Timer&) = delete;
+  Timer& operator=(const Timer&) = delete;
+  void start(int milliseconds, std::function<void()> tick);
+  void stop();
+
+ private:
+  struct Impl;
+  Impl* impl_ = nullptr;
+};
+
+/// Audio playback of local files and http(s) URLs. Every call is a no-op when
+/// the library is built without UIUTILS_ENABLE_MEDIA.
+class ST_COMPOSE_API MediaPlayer {
+ public:
+  MediaPlayer();
+  ~MediaPlayer();
+  MediaPlayer(const MediaPlayer&) = delete;
+  MediaPlayer& operator=(const MediaPlayer&) = delete;
+  /// Load a source and start playing as soon as it is ready.
+  bool play(const std::string& pathOrUrl);
+  void pause();
+  void resume();
+  void stop();
+  void setVolume(double volume);
+  long long length() const;
+  void seek(long long milliseconds);
+
+ private:
+  struct Impl;
+  Impl* impl_ = nullptr;
+};
+
 /// Toolkit-free RGB image container used for logos and image import/export.
 class ST_COMPOSE_API ImageData {
  public:

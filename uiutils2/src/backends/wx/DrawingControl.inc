@@ -46,6 +46,29 @@ class GraphicsScope final : public DrawScope {
     g.SetBrush(color.empty() ? *wxTRANSPARENT_BRUSH
                              : wxBrush(parseColor(color, *wxWHITE)));
   }
+  void dashedStroke(const std::string& color, double width,
+                    bool dotted) override {
+    g.SetPen(g.CreatePen(
+        wxGraphicsPenInfo(parseColor(color, *wxBLACK))
+            .Width(width)
+            .Style(dotted ? wxPENSTYLE_DOT : wxPENSTYLE_SHORT_DASH)));
+  }
+  void linearGradient(double x1, double y1, double x2, double y2,
+                      const std::string& from, const std::string& to) override {
+    g.SetBrush(g.CreateLinearGradientBrush(x1, y1, x2, y2,
+                                           parseColor(from, *wxBLACK),
+                                           parseColor(to, *wxWHITE)));
+  }
+  void radialGradient(double fx, double fy, double cx, double cy, double radius,
+                      const std::string& from, const std::string& to) override {
+    g.SetBrush(g.CreateRadialGradientBrush(fx, fy, cx, cy, radius,
+                                           parseColor(from, *wxWHITE),
+                                           parseColor(to, *wxBLACK)));
+  }
+  void setPointFont(int points, bool bold, bool monospace,
+                    const std::string& color) override {
+    g.SetFont(makeFont(points, bold, monospace), parseColor(color, *wxBLACK));
+  }
   void rounded(double x, double y, double w, double h, double r) override {
     g.DrawRoundedRectangle(x, y, w, h, r);
   }
@@ -87,6 +110,7 @@ class GraphicsScope final : public DrawScope {
 class DrawingControl final : public wxScrolledWindow {
   std::shared_ptr<DrawingSpec> spec;
   wxTextCtrl* editor = nullptr;
+  bool dragging = false;
   void syncEditor() {
     auto& field = spec->viewport->editor;
     const auto bounds = field.bounds;
@@ -183,7 +207,14 @@ class DrawingControl final : public wxScrolledWindow {
       Point p{xy.x, xy.y};
       if (e.Leaving())
         p = {-100, -100};
-      if (e.LeftDown()) {
+      if (dragging) {
+        if (!e.Leaving() && keep->onDrag)
+          keep->onDrag(p);
+      } else if (e.LeftDown()) {
+        if ((keep->onDrag || keep->onRelease) && !HasCapture()) {
+          dragging = true;
+          CaptureMouse();
+        }
         SetFocus();
         if (keep->onPress)
           keep->onPress(p);
@@ -200,6 +231,30 @@ class DrawingControl final : public wxScrolledWindow {
     Bind(wxEVT_MOTION, pointer);
     Bind(wxEVT_LEAVE_WINDOW, pointer);
     Bind(wxEVT_LEFT_DOWN, pointer);
+    Bind(wxEVT_LEFT_UP, [this](wxMouseEvent& e) {
+      dragging = false;
+      if (HasCapture())
+        ReleaseMouse();
+      if (!spec || !spec->onRelease)
+        return;
+      auto keep = spec;
+      auto xy = CalcUnscrolledPosition(e.GetPosition());
+      keep->onRelease({xy.x, xy.y});
+      syncScroll();
+    });
+    Bind(wxEVT_MOUSE_CAPTURE_LOST,
+         [this](wxMouseCaptureLostEvent&) { dragging = false; });
+    Bind(wxEVT_LEFT_DCLICK, [this](wxMouseEvent& e) {
+      if (!spec)
+        return;
+      auto keep = spec;
+      auto xy = CalcUnscrolledPosition(e.GetPosition());
+      if (keep->onDoubleClick)
+        keep->onDoubleClick({xy.x, xy.y});
+      else if (keep->onPress)
+        keep->onPress({xy.x, xy.y});
+      syncScroll();
+    });
     Bind(wxEVT_CONTEXT_MENU, [this](wxContextMenuEvent&) {
       if (spec && spec->onContext)
         spec->onContext();
@@ -255,6 +310,7 @@ class DrawingControl final : public wxScrolledWindow {
   void apply(const Node& n, const Theme&, const wxColour& bg, bool enabled) {
     bool first = !spec;
     spec = n.drawing;
+    addWindowConstraint(this, n.modifier);
     Enable(enabled);
     SetBackgroundColour(bg);
     if (first)

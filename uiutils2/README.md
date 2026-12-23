@@ -13,6 +13,7 @@ logos or music are included.
 | ChatDesk | Original messaging UI, conversation list, local message sending, search, per-contact in-memory history |
 | WaveRoom | Original desktop music UI, library search/filter, favorites, previous/next, repeat, real local playback of three original WAV clips via wxSound where available, OpenGL procedural artwork |
 | ComposeCounter | Basic state/recomposition smoke test |
+| WinampClone | Skinnable player, equalizer and playlist drawn on `Canvas`; Subsonic client (needs libcurl and OpenSSL) |
 
 ChatDesk is a UI sample; no networking, authentication, persistence, encryption
 or remote delivery is implemented. WaveRoom has copyrighted-service-independent
@@ -49,6 +50,10 @@ Without OpenGL, build using `-DUIUTILS_ENABLE_OPENGL=OFF` (default). The
 OpenGLPanel API remains available and shows a useful fallback. No GLEW or
 OpenGL development package is then required. The chat and music examples
 do not require GPU rendering.
+
+Audio through `MediaPlayer` uses wxMediaCtrl (`UIUTILS_ENABLE_MEDIA`, ON by
+default): `sudo apt install libwxgtk-media3.2-dev`. The WinampClone example also
+needs `libcurl4-openssl-dev libssl-dev`.
 
 ## Use from existing project
 

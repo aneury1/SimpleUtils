@@ -33,6 +33,18 @@ struct DrawScope {
   virtual void clip(double, double, double, double) = 0;
   virtual void stroke(const std::string&, double width = 1) = 0;
   virtual void fill(const std::string&) = 0;
+  /// Pen with a dashed (or dotted) pattern.
+  virtual void dashedStroke(const std::string&, double width, bool dotted) = 0;
+  /// Set the brush to a two-stop gradient.
+  virtual void linearGradient(double x1, double y1, double x2, double y2,
+                              const std::string& from,
+                              const std::string& to) = 0;
+  virtual void radialGradient(double fx, double fy, double cx, double cy,
+                              double radius, const std::string& from,
+                              const std::string& to) = 0;
+  /// Font sized in points, optionally monospaced.
+  virtual void setPointFont(int points, bool bold, bool monospace,
+                            const std::string& color) = 0;
   virtual void rounded(double, double, double, double, double) = 0;
   virtual void ellipse(double, double, double, double) = 0;
   virtual void line(double, double, double, double) = 0;
@@ -72,6 +84,8 @@ struct DrawingSpec {
   std::shared_ptr<Viewport> viewport = std::make_shared<Viewport>();
   std::function<void(DrawScope&)> draw;
   std::function<void(Point)> onMove, onPress;
+  /// Left-button drag (mouse captured), release and double click.
+  std::function<void(Point)> onDrag, onRelease, onDoubleClick;
   std::function<void(KeyEvent&)> onKey;
   std::function<void()> onContext;
   std::function<void(const std::string&)> onEdit;
