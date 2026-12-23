@@ -1,12 +1,12 @@
 cmake_minimum_required(VERSION 3.16)
-project(SimpleUtils VERSION 1.2.0 LANGUAGES CXX)
+project(SimpleUtils VERSION 1.3.0 LANGUAGES CXX)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 option(SIMPLEUTILS_BUILD_TESTS "Build GoogleTest suite" OFF)
 option(SIMPLEUTILS_FETCH_GTEST "Download GoogleTest if not installed" OFF)
 option(SIMPLEUTILS_BUILD_EXAMPLES "Build examples" OFF)
-option(SIMPLEUTILS_BUILD_CURL "Build libcurl HTTP and mail clients" OFF)
-option(SIMPLEUTILS_BUILD_DOCUMENTS "Build XML and XLSX utilities (libxml2 and libarchive)" OFF)
+option(SIMPLEUTILS_BUILD_CURL "Build libcurl HTTP and mail clients" ON)
+option(SIMPLEUTILS_BUILD_DOCUMENTS "Build XML and XLSX utilities (libxml2 and libarchive)" ON)
 option(SIMPLEUTILS_SHARED "Compile library as shared object" OFF)
 set(SIMPLEUTILS_LIBRARY_TYPE STATIC)
 if(SIMPLEUTILS_SHARED)
@@ -16,7 +16,7 @@ find_package(OpenSSL 1.1.1 REQUIRED COMPONENTS Crypto)
 find_package(Threads REQUIRED)
 add_library(simpleutils ${SIMPLEUTILS_LIBRARY_TYPE}
     src/fileUtils.cpp src/encodingUtils.cpp src/Pkcs12.cpp
-    src/stringUtils.cpp src/encryptionUtils.cpp src/socketUtils.cpp
+    src/Search.cpp src/stringUtils.cpp src/encryptionUtils.cpp src/socketUtils.cpp
     src/httpUtils.cpp src/ipUtils.cpp src/sslHelper.cpp src/cmdUtils.cpp
     src/Money.cpp src/NumberUtils.cpp src/Message.cpp src/DateTime.cpp)
 add_library(simpleutils::simpleutils ALIAS simpleutils)

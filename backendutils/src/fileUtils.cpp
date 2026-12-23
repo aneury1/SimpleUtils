@@ -67,3 +67,22 @@ void writeFileAtomic(const std::filesystem::path& path, std::string_view data) {
   }
 }
 }  // namespace simpleutils
+
+#include <cstdlib>
+namespace simpleutils {
+std::optional<std::filesystem::path> environmentPath(const char* name) {
+  if (!name || !*name) throw std::invalid_argument("Missing environment variable name");
+#ifdef _WIN32
+  const auto* value =
+      _wgetenv(std::wstring(name, name + std::char_traits<char>::length(name)).c_str());
+  if (!value) return std::nullopt;
+  std::filesystem::path path(value);
+#else
+  const auto* value = std::getenv(name);
+  if (!value) return std::nullopt;
+  auto path = PathFromUtf8(value);
+#endif
+  if (path.empty()) throw std::invalid_argument(std::string("Empty path in ") + name);
+  return path;
+}
+}  // namespace simpleutils

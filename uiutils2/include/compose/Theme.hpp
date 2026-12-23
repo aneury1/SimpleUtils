@@ -1,5 +1,4 @@
 #pragma once
-#include <array>
 #include <compose/Export.hpp>
 #include <string>
 #include <utility>
@@ -33,7 +32,7 @@ struct Color {
   }
 };
 
-/// Semantic variants used by buttons, alerts, badges and progress bars.
+/// Bootstrap semantic variants used by buttons, alerts, badges and progress bars.
 enum class Variant {
   Primary,
   Secondary,
@@ -47,7 +46,7 @@ enum class Variant {
 
 enum class ButtonSize { Small, Medium, Large };
 
-struct ST_COMPOSE_API VariantPalette {
+struct VariantPalette {
   Color base;
   Color hover;
   Color active;
@@ -56,17 +55,11 @@ struct ST_COMPOSE_API VariantPalette {
   Color subtleBorder;
   Color subtleText;
   Color border;
-  // Optional text color for outline buttons on the theme surface.
-  Color outlineText;
-  bool operator==(const VariantPalette& other) const noexcept;
-  bool operator!=(const VariantPalette& other) const noexcept {
-    return !(*this == other);
-  }
 };
 
-/// Toolkit-independent, copyable design tokens. All presets use this same
-/// type, and individual Modifier overrides retain precedence.
-
+/// Design tokens for the Bootstrap-styled control set. The default palette
+/// follows Bootstrap 5's css variables: primary #0d6efd, body text #212529,
+/// border #dee2e6, radius .375rem and the 0/4/8/16/24/48px spacing scale.
 struct ST_COMPOSE_API Theme {
   Color bodyBackground{"#ffffff"};
   Color surface{"#ffffff"};
@@ -106,56 +99,7 @@ struct ST_COMPOSE_API Theme {
   int buttonPaddingY = 8;
   int inputPaddingX = 10;
 
-  // Additional component tokens. Empty optional colors inherit from the
-  // main surface or the semantic palette.
-  std::string name = "Bootstrap 5";
-  bool dark = false;
-  Color codeText{"#d63384"};
-  Color selectionBackground;
-  Color selectionText;
-  Color progressTrack;
-  Color cardShadow{"#000000"};
-  int cardPadding = 16;
-  int cardBorderWidth = 1;
-  int alertPaddingX = 16;
-  int alertPaddingY = 12;
-  int badgeRadius = -1;  // -1: pill
-  int badgePaddingX = 9;
-  int badgePaddingY = 4;
-  int checkboxSize = 18;
-  int tableHeaderHeight = 38;
-  int tableRowHeight = 36;
-  int tabMinWidth = 64;
-  int tabPaddingX = 14;
-  int progressHeight = 16;
-  int progressRadius = -1;  // -1: pill
-  int textAreaHeight = 110;
-  int buttonPaddingSmallX = 10;
-  int buttonPaddingLargeX = 18;
-
-  // Image framing never changes the original image's colors.
-  Color imageBackground;             // empty: inherit container background
-  Color imagePlaceholderBackground;  // empty: surfaceAlt
-  Color imagePlaceholderText;        // empty: mutedText
-  Color imageBorderColor;            // empty: border
-  int imageRadius = 0;
-  int imageBorderWidth = 0;
-
-  // Empty entries fall back to the original Bootstrap palette.
-  std::array<VariantPalette, 8> variants{};
-
   static Theme bootstrap();
-  /// Start with a complete light/dark palette, then override any token.
-  static Theme custom(std::string name, bool dark = false);
-  /// Set all states explicitly, or generate coherent states from one accent.
-  Theme& setPalette(Variant variant, VariantPalette colors);
-  Theme& setAccent(Variant variant, Color base);
-  /// Contrast ratio for hex RGB colors. Invalid colors throw invalid_argument.
-  static double contrastRatio(const Color& first, const Color& second);
-  bool operator==(const Theme& other) const noexcept;
-  bool operator!=(const Theme& other) const noexcept {
-    return !(*this == other);
-  }
 
   VariantPalette palette(Variant variant) const;
 };

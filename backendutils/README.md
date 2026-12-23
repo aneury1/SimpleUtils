@@ -1,4 +1,4 @@
-# SimpleUtils / BackendUtils 1.2.0
+# SimpleUtils / BackendUtils 1.3.0
 
 A C++17 utility library. All public classes, enums, templates and functions live
 under `simpleutils` (`simpleutils::sslHelper` for certificate compatibility). No
@@ -213,3 +213,9 @@ header linking. IPv6 loopback and interface enumeration may explicitly skip when
 those OS capabilities are unavailable. Installation/relocation is checked by a
 separate real consumer. This is broad regression coverage, not a claim to enumerate
 all possible inputs or validate every operating system. See VALIDATION.md.
+
+## Reusable utilities in 1.3
+
+- `SearchQuery` in `simpleutils/Search.h` matches all terms in one string or across columns, folding common Latin accents. Use this for display searches only.
+- `CursorPager<Record,Page>` in `simpleutils/CursorPager.h` keeps a cursor history and one page of records. A failed fetch preserves the previous page.
+- `environmentPath` in `simpleutils/fileUtils.h` reads an optional path with native environment string handling.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -17,6 +18,8 @@ inline std::filesystem::path PathFromUtf8(std::string_view utf8) {
   return std::filesystem::u8path(utf8.begin(), utf8.end());
 #endif
 }
+
+std::optional<std::filesystem::path> environmentPath(const char* name);
 
 // Native paths preserve wide filenames on Windows.
 void writeFile(const std::filesystem::path& path, std::string_view data);

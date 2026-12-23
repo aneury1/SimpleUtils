@@ -27,7 +27,7 @@ add_executable(simpleutils_tests
   ModuleLoaderTest.cpp
 )
 
-target_sources(simpleutils_tests PRIVATE shared_utils_test.cpp)
+target_sources(simpleutils_tests PRIVATE shared_utils_test.cpp workspace_test.cpp)
 if(TARGET simpleutils::documents)
   target_sources(simpleutils_tests PRIVATE documents_test.cpp)
   target_link_libraries(simpleutils_tests PRIVATE simpleutils::documents)
