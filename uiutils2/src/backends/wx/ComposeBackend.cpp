@@ -70,7 +70,8 @@ wxColour parseColor(const std::string& hex, const wxColour& fallback) {
   if (digits.size() == 3) {
     digits = {digits[0], digits[0], digits[1], digits[1], digits[2], digits[2]};
   }
-  if (digits.size() != 6)
+  // Optional trailing alpha: #rrggbbaa.
+  if (digits.size() != 6 && digits.size() != 8)
     return fallback;
   auto nibble = [](char c) -> int {
     if (c >= '0' && c <= '9')
@@ -81,15 +82,16 @@ wxColour parseColor(const std::string& hex, const wxColour& fallback) {
       return c - 'A' + 10;
     return -1;
   };
-  int values[6];
-  for (int i = 0; i < 6; ++i) {
+  int values[8] = {0, 0, 0, 0, 0, 0, 15, 15};
+  for (int i = 0; i < static_cast<int>(digits.size()); ++i) {
     values[i] = nibble(digits[static_cast<std::size_t>(i)]);
     if (values[i] < 0)
       return fallback;
   }
   return wxColour(static_cast<unsigned char>(values[0] * 16 + values[1]),
                   static_cast<unsigned char>(values[2] * 16 + values[3]),
-                  static_cast<unsigned char>(values[4] * 16 + values[5]));
+                  static_cast<unsigned char>(values[4] * 16 + values[5]),
+                  static_cast<unsigned char>(values[6] * 16 + values[7]));
 }
 
 wxColour mixColor(const wxColour& a, const wxColour& b, double amount) {
@@ -3468,10 +3470,9 @@ std::optional<std::string> showFileDialog(const std::string& title,
 
 std::vector<std::string> showOpenFilesDialog(const std::string& title,
                                              const std::string& wildcard) {
-  wxFileDialog dialog(
-      modalParent(), toWx(title), wxEmptyString, wxEmptyString,
-      toWx(wildcard.empty() ? "*.*|*.*" : wildcard),
-      wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
+  wxFileDialog dialog(modalParent(), toWx(title), wxEmptyString, wxEmptyString,
+                      toWx(wildcard.empty() ? "*.*|*.*" : wildcard),
+                      wxFD_OPEN | wxFD_FILE_MUST_EXIST | wxFD_MULTIPLE);
   std::vector<std::string> result;
   if (dialog.ShowModal() != wxID_OK)
     return result;
@@ -3515,6 +3516,7 @@ struct MediaPlayer::Impl {
   wxWeakRef<wxMediaCtrl> control;
   double volume = -1;
   bool wantPlay = false;
+  std::function<void()> finished;
 
   wxMediaCtrl* get() {
     if (!control && wxTheApp && wxTheApp->GetTopWindow()) {
@@ -3530,6 +3532,10 @@ struct MediaPlayer::Impl {
           control->SetVolume(volume);
         if (wantPlay)
           control->Play();
+      });
+      media->Bind(wxEVT_MEDIA_FINISHED, [this](wxMediaEvent&) {
+        if (finished)
+          post(finished);
       });
       control = media;
     }
@@ -3579,6 +3585,12 @@ void MediaPlayer::seek(long long milliseconds) {
   if (impl_->control)
     impl_->control->Seek(milliseconds);
 }
+long long MediaPlayer::position() const {
+  return impl_->control ? static_cast<long long>(impl_->control->Tell()) : 0;
+}
+void MediaPlayer::onFinished(std::function<void()> callback) {
+  impl_->finished = std::move(callback);
+}
 #else
 struct MediaPlayer::Impl {};
 MediaPlayer::MediaPlayer() = default;
@@ -3594,6 +3606,10 @@ long long MediaPlayer::length() const {
   return 0;
 }
 void MediaPlayer::seek(long long) {}
+long long MediaPlayer::position() const {
+  return 0;
+}
+void MediaPlayer::onFinished(std::function<void()>) {}
 #endif
 
 std::optional<std::string> showFolderDialog(const std::string& title) {

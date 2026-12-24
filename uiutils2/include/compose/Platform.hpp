@@ -96,6 +96,10 @@ class ST_COMPOSE_API MediaPlayer {
   void setVolume(double volume);
   long long length() const;
   void seek(long long milliseconds);
+  /// Current playback position in milliseconds.
+  long long position() const;
+  /// Called on the GUI thread when a source plays to its end.
+  void onFinished(std::function<void()> callback);
 
  private:
   struct Impl;

@@ -14,6 +14,7 @@ logos or music are included.
 | WaveRoom | Original desktop music UI, library search/filter, favorites, previous/next, repeat, real local playback of three original WAV clips via wxSound where available, OpenGL procedural artwork |
 | ComposeCounter | Basic state/recomposition smoke test |
 | WinampClone | Skinnable player, equalizer and playlist drawn on `Canvas`; Subsonic client (needs libcurl and OpenSSL) |
+| WMP11 | Media Player 11 style UI with Subsonic playback and a scrollable playlist |
 
 ChatDesk is a UI sample; no networking, authentication, persistence, encryption
 or remote delivery is implemented. WaveRoom has copyrighted-service-independent
