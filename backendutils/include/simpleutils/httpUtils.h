@@ -12,6 +12,7 @@ struct HttpUrl {
 };
 HttpUrl parseHttpUrl(std::string_view url);
 using HttpHeaders = std::map<std::string, std::string>;  // parsed names lowercase
+void validateHttpHeaders(const HttpHeaders& headers);
 struct HttpResponse {
   int status = 0;
   std::string reason;

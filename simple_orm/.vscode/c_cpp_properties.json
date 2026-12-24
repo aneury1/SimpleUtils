@@ -1,0 +1,83 @@
+{
+  "configurations": [
+  {
+    "name": "BattleCity Debug|Linux",
+    "includePath": [
+      "${workspaceFolder}/**"
+      ,"/home/phenom/Projects/battlecity/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl_image/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/build/include-config-debug"
+    ],
+    "defines": [
+      "LINUX"
+      ,"DEBUG"
+    ],
+    "compilerPath": "/usr/bin/g++",
+    "intelliSenseMode": "gcc-x64",
+    "compilerArgs": [
+      ""
+    ]
+  }
+  ,{
+    "name": "BattleCity Debug|Win64",
+    "includePath": [
+      "${workspaceFolder}/**"
+      ,"/home/phenom/Projects/battlecity/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl_image/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/build/include-config-debug"
+    ],
+    "defines": [
+      "WIN32"
+      ,"WIN64"
+      ,"DEBUG"
+    ],
+    "compilerPath": "/usr/bin/g++",
+    "intelliSenseMode": "gcc-x64",
+    "compilerArgs": [
+      ""
+    ]
+  }
+  ,{
+    "name": "BattleCity Release|Linux",
+    "includePath": [
+      "${workspaceFolder}/**"
+      ,"/home/phenom/Projects/battlecity/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl_image/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/build/include-config-release"
+    ],
+    "defines": [
+      "LINUX"
+      ,"NDEBUG"
+    ],
+    "compilerPath": "/usr/bin/g++",
+    "intelliSenseMode": "gcc-x64",
+    "compilerArgs": [
+      ""
+    ]
+  }
+  ,{
+    "name": "BattleCity Release|Win64",
+    "includePath": [
+      "${workspaceFolder}/**"
+      ,"/home/phenom/Projects/battlecity/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl_image/include"
+      ,"/home/phenom/Projects/battlecity/depend/sdl/build/include-config-release"
+    ],
+    "defines": [
+      "WIN32"
+      ,"WIN64"
+      ,"NDEBUG"
+    ],
+    "compilerPath": "/usr/bin/g++",
+    "intelliSenseMode": "gcc-x64",
+    "compilerArgs": [
+      ""
+    ]
+  }
+  ],
+  "version": 4
+}

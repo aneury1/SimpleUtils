@@ -9,6 +9,11 @@ inline constexpr const char* FileSeparator = "\\";
 #else
 inline constexpr const char* FileSeparator = "/";
 #endif
+using bytes = std::string;
+bool utf8(const std::string& text);
+void u16(bytes& data, unsigned n);
+std::size_t codePoints(std::string_view text);
+std::string asciiLower(std::string s);
 std::string toString(const std::vector<uint8_t>& bytes);
 std::vector<uint8_t> toBytes(std::string_view text);
 std::string ReadFile(const std::string& path);
@@ -17,6 +22,8 @@ void WriteFile(const std::string& path, std::string_view data);
 std::string ExtractPathOnly(const std::string& path);
 std::string ExtractFileOnly(const std::string& path);
 std::string trim(std::string_view text);
+std::string trim(std::string_view text, std::string_view characters);
+bool isAsciiDigits(std::string_view text) noexcept;
 std::string toLower(std::string_view text);
 std::string toUpper(std::string_view text);
 bool startsWith(std::string_view text, std::string_view prefix);

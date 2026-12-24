@@ -27,8 +27,11 @@ add_executable(simpleutils_tests
   ModuleLoaderTest.cpp
 )
 
-message("BACKENDUTILS_INCLUDE_DIR: ${BACKENDUTILS_INCLUDE_DIR}")
-target_include_directories(simpleutils_tests PRIVATE ${BACKENDUTILS_INCLUDE_DIR})
+target_sources(simpleutils_tests PRIVATE shared_utils_test.cpp workspace_test.cpp)
+if(TARGET simpleutils::documents)
+  target_sources(simpleutils_tests PRIVATE documents_test.cpp)
+  target_link_libraries(simpleutils_tests PRIVATE simpleutils::documents)
+endif()
 
 if(TARGET GTest::gtest_main)
   target_link_libraries(simpleutils_tests PRIVATE simpleutils::simpleutils GTest::gtest_main)
@@ -39,3 +42,18 @@ endif()
 include(GoogleTest)
 
 gtest_discover_tests(simpleutils_tests DISCOVERY_TIMEOUT 30 PROPERTIES TIMEOUT 20)
+
+if(TARGET simpleutils::curl)
+  target_sources(simpleutils_tests PRIVATE curl_client_test.cpp)
+  target_link_libraries(simpleutils_tests PRIVATE simpleutils::curl)
+  find_package(Python3 3.8 QUIET COMPONENTS Interpreter)
+  find_program(SIMPLEUTILS_OPENSSL_CLI openssl)
+  if(Python3_Interpreter_FOUND AND SIMPLEUTILS_OPENSSL_CLI)
+    add_executable(curl_roundtrip curl_roundtrip.cpp)
+    target_link_libraries(curl_roundtrip PRIVATE simpleutils::curl)
+    add_test(NAME CurlClient.TlsRoundTrip
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/curl_servers.py"
+              "$<TARGET_FILE:curl_roundtrip>" "${SIMPLEUTILS_OPENSSL_CLI}")
+    set_tests_properties(CurlClient.TlsRoundTrip PROPERTIES TIMEOUT 45)
+  endif()
+endif()

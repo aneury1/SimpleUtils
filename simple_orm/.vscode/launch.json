@@ -1,0 +1,47 @@
+{
+  "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "tests",
+      "type": "pickString",
+      "description": "Build config",
+      "options": [
+        {
+          "label": "Sample",
+          "value": "Sample"
+        },
+        // {
+        //   "label": "utSprites",
+        //   "value": "test/BillingModule_tests"
+        // }
+      ]
+    }
+  ],
+  "configurations": [
+    {
+      "name": "Run Tests",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "/home/phenom/Projects/VAOffice/extlib/DatabaseFramework/build/${input:tests}",
+      "args": [],
+      "stopAtEntry": false,
+      "cwd": "${workspaceFolder}/build/",
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Enable break on all-exceptions",
+          "text": "catch throw",
+          "ignoreFailures": true
+        }
+      ],
+      "miDebuggerPath": "/usr/bin/gdb",
+      "preLaunchTask": "C/C++: build (Cmake)"
+    }
+  ]
+}

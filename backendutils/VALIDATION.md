@@ -1,4 +1,23 @@
-# Validation results
+# Validation results for 1.2.0
+
+Debian 13, GCC 14.2, libcurl 8.14.1 and OpenSSL 3.5.7. All 176 enabled utility tests passed. The disabled development certificate test passed when run separately.
+
+The loopback suite exercised HTTPS methods, binary and multipart requests, response limits, TLS rejection, SMTP over implicit TLS, SMTP STARTTLS with a synthetic OAuth token, IMAP search, and message retrieval with a binary attachment. The same test ran from a separate consumer linked to the installed shared curl component with document support off. The base library also built without either optional component.
+
+Provider-specific authentication, internet delivery, Windows and macOS were not tested.
+
+## Previous validation for 1.1.0
+
+
+Tested on Debian 13 with GCC 14.2, CMake 3.31.10, OpenSSL 3.5.7 and GoogleTest 1.16.
+
+- The static library and optional documents component passed 170 enabled utility tests. The disabled development certificate test also passed when run explicitly.
+- A separate build of the shared base library and its example succeeded with document support off. A two-translation-unit consumer linked against the installed package and ran successfully.
+- XML and workbook tests used libxml2 2.9.14 and libarchive 3.7.4. The optional target is loaded by requesting the documents component.
+- Windows, macOS, OpenSSL 1.1.1 and sanitizer builds were not exercised for this revision.
+
+## Previous validation record
+
 
 Validated 2026-10-10 with GNU C++ 13.3.0, CMake 3.28.3, OpenSSL 3.0.13 and
 GoogleTest 1.14.0 on Linux.

@@ -1,0 +1,66 @@
+{
+  "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "buildconfig",
+      "type": "pickString",
+      "description": "Build config",
+      "options": [
+        "Debug",
+        "Release"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "type": "shell",
+      "label": "C/C++: configure (Cmake)",
+      "command": "cmake",
+      "args": [
+        "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+        "-DCMAKE_BUILD_TYPE=${input:buildconfig}",
+        "-DCMAKE_POLICY_VERSION_MINIMUM=3.5",
+        "-S",
+        ".",
+        "-B",
+        "build"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "type": "shell",
+      "label": "C/C++: build (Cmake)",
+      "command": "cmake",
+      "args": [
+        "--build",
+        "build",
+        "--config",
+        "${input:buildconfig}",
+        "--parallel",
+        "7"
+      ],
+      "dependsOn": [
+        "C/C++: configure (Cmake)"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}/"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}

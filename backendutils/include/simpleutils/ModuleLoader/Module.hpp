@@ -7,7 +7,7 @@
 class Module {
  public:
   Module(const std::string& module_name) : module_name(module_name) {}
-  ~Module(){};
+  ~Module() {};
 
   const std::string& GetModuleName() const { return module_name; }
 

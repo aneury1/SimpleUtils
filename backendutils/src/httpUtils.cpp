@@ -1,7 +1,7 @@
+#include <simpleutils/NumberUtils.h>
 #include <simpleutils/httpUtils.h>
 #include <simpleutils/stringUtils.h>
 
-#include <charconv>
 #include <limits>
 #include <stdexcept>
 namespace simpleutils {
@@ -24,13 +24,6 @@ bool safeValue(std::string_view s) {
   for (unsigned char c : s)
     if (c == 127 || (c < 32 && c != '\t')) return false;
   return true;
-}
-size_t number(std::string_view s, int base = 10) {
-  size_t n = 0;
-  auto r = std::from_chars(s.data(), s.data() + s.size(), n, base);
-  if (s.empty() || r.ec != std::errc{} || r.ptr != s.data() + s.size())
-    throw std::invalid_argument("Invalid HTTP numeric value");
-  return n;
 }
 std::string_view line(std::string_view s, size_t& pos) {
   auto n = s.find("\r\n", pos);
@@ -112,7 +105,7 @@ HttpUrl parseHttpUrl(std::string_view s) {
       throw std::invalid_argument("Invalid host");
   u.host = std::string(host);
   if (!port.empty()) {
-    auto n = number(port);
+    auto n = parseUnsigned(port);
     if (!n || n > 65535) throw std::invalid_argument("Invalid port");
     u.port = static_cast<uint16_t>(n);
   }
@@ -123,6 +116,18 @@ HttpUrl parseHttpUrl(std::string_view s) {
   for (unsigned char c : u.target)
     if (c <= 32 || c == 127) throw std::invalid_argument("Unescaped URL control/space");
   return u;
+}
+void validateHttpHeaders(const HttpHeaders& headers) {
+  std::map<std::string, bool> seen;
+  for (const auto& p : headers) {
+    auto key = toLower(p.first);
+    if (!token(p.first) || !safeValue(p.second) || seen[key])
+      throw std::invalid_argument("Invalid/duplicate header");
+    seen[key] = true;
+    if (key == "host" || key == "connection" || key == "content-length" ||
+        key == "transfer-encoding")
+      throw std::invalid_argument("Reserved HTTP header");
+  }
 }
 std::string makeHttpRequest(std::string_view method, const HttpUrl& u, const HttpHeaders& headers,
                             std::string_view body) {
@@ -136,15 +141,8 @@ std::string makeHttpRequest(std::string_view method, const HttpUrl& u, const Htt
   host += ':' + std::to_string(u.port);
   std::string r = std::string(method) + ' ' + u.target + " HTTP/1.1\r\nHost: " + host +
                   "\r\nConnection: close\r\n";
-  std::map<std::string, bool> seen;
+  validateHttpHeaders(headers);
   for (const auto& p : headers) {
-    auto key = toLower(p.first);
-    if (!token(p.first) || !safeValue(p.second) || seen[key])
-      throw std::invalid_argument("Invalid/duplicate header");
-    seen[key] = true;
-    if (key == "host" || key == "connection" || key == "content-length" ||
-        key == "transfer-encoding")
-      throw std::invalid_argument("Reserved HTTP header");
     r += p.first + ": " + p.second + "\r\n";
   }
   r += "Content-Length: " + std::to_string(body.size()) + "\r\n\r\n";
@@ -158,7 +156,7 @@ HttpResponse parseHttpResponse(std::string_view s, size_t max, bool responseToHe
   if (!(startsWith(first, "HTTP/1.1 ") || startsWith(first, "HTTP/1.0 ")) || first.size() < 12)
     throw std::invalid_argument("Invalid HTTP status line");
   if (first.size() > 12 && first[12] != ' ') throw std::invalid_argument("Invalid HTTP reason");
-  auto status = number(first.substr(9, 3));
+  auto status = parseUnsigned(first.substr(9, 3));
   if (status < 100 || status > 599) throw std::invalid_argument("Invalid HTTP status");
   HttpResponse r;
   r.status = static_cast<int>(status);
@@ -187,7 +185,7 @@ HttpResponse parseHttpResponse(std::string_view s, size_t max, bool responseToHe
   auto cl = r.headers.find("content-length"), te = r.headers.find("transfer-encoding");
   if (cl != r.headers.end() && te != r.headers.end())
     throw std::invalid_argument("Ambiguous HTTP framing");
-  if (cl != r.headers.end()) (void)number(cl->second);
+  if (cl != r.headers.end()) (void)parseUnsigned(cl->second);
   if (te != r.headers.end() && toLower(te->second) != "chunked")
     throw std::invalid_argument("Unsupported transfer encoding");
   if (responseToHead || (r.status >= 100 && r.status < 200) || r.status == 204 || r.status == 304) {
@@ -200,7 +198,7 @@ HttpResponse parseHttpResponse(std::string_view s, size_t max, bool responseToHe
     while (true) {
       auto h = line(s, pos);
       auto sem = h.find(';');
-      auto n = number(h.substr(0, sem), 16);
+      auto n = parseUnsigned(h.substr(0, sem), 16);
       if (!n) {
         while (true) {
           auto trailer = line(s, pos);
@@ -225,7 +223,7 @@ HttpResponse parseHttpResponse(std::string_view s, size_t max, bool responseToHe
       pos += 2;
     }
   } else {
-    size_t n = cl == r.headers.end() ? s.size() - pos : number(cl->second);
+    size_t n = cl == r.headers.end() ? s.size() - pos : parseUnsigned(cl->second);
     if (n > max) throw std::length_error("HTTP body too large");
     if (n != s.size() - pos) throw std::invalid_argument("HTTP body length mismatch");
     r.body = std::string(s.substr(pos));

@@ -1,6 +1,6 @@
-# SimpleUtils / BackendUtils 1.0.0
+# SimpleUtils / BackendUtils 1.3.0
 
-A C++17 static utility library. All public classes, enums, templates and functions live
+A C++17 utility library. All public classes, enums, templates and functions live
 under `simpleutils` (`simpleutils::sslHelper` for certificate compatibility). No
 wxWidgets dependency and no additions to `namespace std`.
 
@@ -10,7 +10,7 @@ wxWidgets dependency and no additions to `namespace std`.
 - GoogleTest only for tests (installed package, local source tree, or optional fetch).
 - Linux/POSIX and Windows socket branches. See VALIDATION.md for platforms actually tested.
 
-`simpleutils` itself is always a static archive. This does not force OpenSSL or the
+The default is a static archive. Set `SIMPLEUTILS_SHARED=ON` to build shared libraries. This does not force OpenSSL or the
 C++ runtime to be statically linked. To request static OpenSSL, configure with
 `-DOPENSSL_USE_STATIC_LIBS=TRUE` and supply its static development libraries.
 
@@ -67,9 +67,36 @@ auto reply = client.receiveExact(5);
 auto response = httpRequest("http://127.0.0.1:8080/status");
 ```
 
-For selective includes, use `<simpleutils/stringUtils.h>`, etc. Original short
-includes such as `<stringUtils.h>` also forward to the canonical headers.
-Original root files forward for source-tree users; all names now require `simpleutils::`.
+Use canonical includes such as `<simpleutils/stringUtils.h>`. The umbrella header covers the base utilities. Include document APIs explicitly.
+
+## HTTP and email
+
+Enable `SIMPLEUTILS_BUILD_CURL=ON` to build `simpleutils::curl`. Include `<simpleutils/CurlClient.h>` for HTTP methods and multipart uploads, or `<simpleutils/MailClient.h>` for SMTP, IMAP and message parsing. The [HTTP and email guide](docs/CURL.md) covers linking, credentials, examples and local testing.
+
+## Optional document processing
+
+Build with `-DSIMPLEUTILS_BUILD_DOCUMENTS=ON` to add XML and XLSX support. This component requires CMake 3.17+, libxml2 and libarchive. Other consumers can use the base package without those dependencies.
+
+```cmake
+find_package(SimpleUtils 1.1 CONFIG REQUIRED COMPONENTS documents)
+target_link_libraries(my_app PRIVATE simpleutils::documents)
+```
+
+`xml::Parse` takes an explicit byte limit, rejects DTDs and preserves whitespace by default. Check the returned document before use. Supply trusted XSD text to `xml::Validate`. The caller decides which schema to apply.
+
+`xlsx::readWorkbook` reads flat tables with headers in the first row. It preserves header text unless a callback changes it. Optional callbacks select sheets and skip values. Formula, boolean and error cells are rejected. The default limit is 10,000 rows per sheet.
+
+## New shared helpers
+
+| Header | Purpose |
+|---|---|
+| `DateTime.h` | `daysBetween` for signed Gregorian day counts and `parseTimestamp` for zoned ISO timestamps at whole-second precision |
+| `NumberUtils.h` | Strict unsigned parsing in bases 2 through 36 and inclusive `inRange` |
+| `fileUtils.h` | UTF-8 path conversion, native file writes and `writeFileAtomic` using exclusive creation of a sibling `.tmp` file |
+| `encodingUtils.h` | Canonical Base64 encoding and decoding with padding |
+| `Pkcs12.h` | `parseRsaPkcs12` reads a certificate and matching private key in memory. It does not establish certificate trust. |
+| `stringUtils.h` | `isAsciiDigits` rejects empty strings. The two-argument `trim` takes the exact characters to strip. |
+| `xmlUtils.h`, `xlsxUtils.h` | Optional XML, XSD and XLSX component |
 
 ## Modules and contracts
 
@@ -186,3 +213,9 @@ header linking. IPv6 loopback and interface enumeration may explicitly skip when
 those OS capabilities are unavailable. Installation/relocation is checked by a
 separate real consumer. This is broad regression coverage, not a claim to enumerate
 all possible inputs or validate every operating system. See VALIDATION.md.
+
+## Reusable utilities in 1.3
+
+- `SearchQuery` in `simpleutils/Search.h` matches all terms in one string or across columns, folding common Latin accents. Use this for display searches only.
+- `CursorPager<Record,Page>` in `simpleutils/CursorPager.h` keeps a cursor history and one page of records. A failed fetch preserves the previous page.
+- `environmentPath` in `simpleutils/fileUtils.h` reads an optional path with native environment string handling.
